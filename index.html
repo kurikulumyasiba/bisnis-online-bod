@@ -12,12 +12,19 @@
         .orange-gradient { background: linear-gradient(135deg, #ff6600, #ea580c); }
         .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
         .logo-shadow { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1)); }
+        .prose img { border-radius: 1rem; margin: 2rem auto; }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen flex flex-col">
+<body class="bg-gray-50 min-h-screen flex flex-col text-gray-800">
 
     <!-- APP WRAPPER -->
     <div id="app" class="flex-grow">
+        <!-- LOADING STATE -->
+        <div id="global-loader" class="fixed inset-0 bg-white z-[100] flex flex-col items-center justify-center transition-opacity duration-500">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-orange-500 mb-4"></div>
+            <p class="text-orange-600 font-bold animate-pulse">Menghubungkan ke Database...</p>
+        </div>
+
         <!-- LOGIN PAGE -->
         <section id="login-page" class="hidden min-h-screen flex items-center justify-center p-4">
             <div class="max-w-md w-full glass-card p-8 rounded-3xl shadow-2xl border border-orange-100">
@@ -28,12 +35,9 @@
                 </div>
                 
                 <form id="login-form" class="space-y-4">
-                    <div class="bg-orange-50 p-4 rounded-xl mb-4 text-xs text-orange-700 border border-orange-100">
-                        Selamat datang di Platform BOD. Silakan masukkan identitas Anda untuk mengakses materi pembelajaran.
-                    </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
-                        <input type="text" id="user-name" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-100 transition-all outline-none" placeholder="Nama sesuai absen">
+                        <input type="text" id="user-name" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-100 transition-all outline-none" placeholder="Masukkan nama lengkap">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
@@ -67,10 +71,10 @@
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 flex flex-col md:flex-row items-center gap-6 text-center md:text-left">
                     <div class="flex-grow">
                         <h3 class="text-2xl font-bold text-gray-800">Learning Path</h3>
-                        <p class="text-gray-500">Selesaikan setiap pertemuan secara berurutan untuk membuka materi berikutnya.</p>
+                        <p class="text-gray-500">Selesaikan setiap pertemuan secara berurutan.</p>
                     </div>
                     <div class="text-center px-6 py-3 bg-orange-50 rounded-2xl border border-orange-100">
-                        <span class="block text-xs text-orange-600 font-bold uppercase tracking-wider">Status Anda</span>
+                        <span class="block text-xs text-orange-600 font-bold uppercase tracking-wider">Progres Belajar</span>
                         <span class="text-xl font-black text-orange-700" id="stat-progress">0% Selesai</span>
                     </div>
                 </div>
@@ -85,27 +89,42 @@
         <section id="material-page" class="hidden min-h-screen bg-white">
             <div class="max-w-4xl mx-auto p-6 pb-24">
                 <button onclick="showDashboard()" class="mb-8 inline-flex items-center gap-2 text-orange-600 font-semibold bg-orange-50 px-4 py-2 rounded-lg hover:bg-orange-100 transition-colors">
-                    <i data-lucide="chevron-left" class="w-5 h-5"></i> Kembali ke Dashboard
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i> Dashboard
                 </button>
                 
-                <article id="material-content" class="prose prose-orange max-w-none">
+                <article id="material-content" class="prose prose-orange max-w-none prose-headings:font-bold prose-p:text-gray-700">
                     <!-- Dynamic Material Content -->
                 </article>
 
-                <div id="quiz-section" class="mt-16 p-10 bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl text-center text-white shadow-2xl relative overflow-hidden">
-                    <div id="quiz-init" class="relative z-10">
+                <!-- QUIZ SECTION -->
+                <div id="quiz-container" class="mt-16 p-8 md:p-12 bg-gray-900 rounded-3xl text-white shadow-2xl relative overflow-hidden">
+                    <div id="quiz-init" class="text-center relative z-10">
                         <div class="inline-flex p-3 bg-orange-500 rounded-2xl mb-4">
-                            <i data-lucide="award" class="w-8 h-8"></i>
+                            <i data-lucide="help-circle" class="w-8 h-8"></i>
                         </div>
-                        <h4 class="text-2xl font-bold mb-2">Evaluasi Belajar</h4>
-                        <p class="text-gray-400 mb-8 max-w-sm mx-auto">Selesaikan kuis dengan nilai minimal <span class="text-orange-400 font-bold">75</span> untuk melanjutkan ke pertemuan berikutnya.</p>
-                        <button onclick="runQuiz()" id="btn-quiz" class="bg-orange-500 hover:bg-orange-400 text-white px-10 py-4 rounded-xl font-bold transition-all hover:scale-105 active:scale-95 shadow-lg shadow-orange-500/30">
-                            MULAI KUIS SEKARANG
+                        <h4 class="text-2xl font-bold mb-4">Evaluasi Pertemuan</h4>
+                        <p class="text-gray-400 mb-8">Kerjakan kuis pilihan ganda untuk membuka materi selanjutnya.</p>
+                        <button onclick="startQuiz()" class="bg-orange-500 hover:bg-orange-400 text-white px-10 py-4 rounded-xl font-bold transition-all shadow-lg shadow-orange-500/30">
+                            MULAI KERJAKAN KUIS
                         </button>
                     </div>
-                    <div id="quiz-loading" class="hidden relative z-10 flex flex-col items-center gap-4">
-                        <div class="animate-spin rounded-full h-12 w-12 border-4 border-orange-500 border-t-transparent"></div>
-                        <p>Mengirim skor ke database...</p>
+
+                    <div id="quiz-active" class="hidden relative z-10">
+                        <div class="flex justify-between items-center mb-6">
+                            <span class="text-orange-500 font-bold" id="quiz-number">Soal 1/5</span>
+                            <div class="h-2 w-32 bg-gray-700 rounded-full overflow-hidden">
+                                <div id="quiz-progress-bar" class="h-full bg-orange-500 transition-all duration-300" style="width: 20%"></div>
+                            </div>
+                        </div>
+                        <h5 id="quiz-question" class="text-xl font-semibold mb-8 leading-relaxed">...</h5>
+                        <div id="quiz-options" class="grid grid-cols-1 gap-3">
+                            <!-- Options injected here -->
+                        </div>
+                    </div>
+
+                    <div id="quiz-loading" class="hidden relative z-10 flex flex-col items-center py-10">
+                        <div class="animate-spin rounded-full h-12 w-12 border-4 border-orange-500 border-t-transparent mb-4"></div>
+                        <p>Menyimpan hasil ke database...</p>
                     </div>
                 </div>
             </div>
@@ -118,51 +137,59 @@
             <div class="flex items-center gap-3">
                 <img src="https://iili.io/fO8fOxa.md.jpg" alt="Adang Jalu Profile" class="w-12 h-12 rounded-full border-2 border-orange-500 object-cover shadow-md">
                 <div class="text-left">
-                    <p class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Aplikasi Dikembangkan Oleh</p>
+                    <p class="text-xs text-gray-400 font-semibold uppercase tracking-widest text-center md:text-left">Aplikasi Dikembangkan Oleh</p>
                     <p class="text-sm font-bold text-gray-800 italic">Created By. Adang Jalu</p>
                 </div>
             </div>
-            <div class="h-px w-20 bg-gray-200"></div>
             <p class="text-[10px] text-gray-400 font-medium">© 2024 SMKIT YASIBA KOTA BOGOR - Bisnis Online Digital</p>
         </div>
     </footer>
 
     <script>
-        // MASUKKAN URL WEB APP ANDA DI SINI SETELAH DEPLOY DI APPS SCRIPT
+        // CONFIGURATION
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwF9-oVSgwqCqArvvYhxCslACBI5kD6nzPgVloDi_83f6jG_P4-RvYcNOsUCFfQUmrV/exec";
-
-        const meetingsData = [
-            {
-                id: 1,
-                title: "Pertemuan 1: Pengenalan Bisnis Online",
-                description: "Memahami konsep dasar dan ekosistem bisnis digital di SMKIT YASIBA.",
-                content: `
-                    <div class="badge bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-xs font-bold inline-block mb-4">MODUL 01</div>
-                    <h1 class="text-4xl font-black text-gray-900 mb-6">Konsep Dasar Bisnis Online</h1>
-                    <div class="aspect-video bg-gray-900 rounded-3xl mb-8 flex items-center justify-center border-4 border-gray-100 shadow-xl overflow-hidden">
-                         <div class="text-center">
-                            <i data-lucide="play-circle" class="w-16 h-16 text-orange-500 mx-auto mb-2"></i>
-                            <p class="text-gray-400 text-sm">Video Pembelajaran</p>
-                         </div>
-                    </div>
-                    <p class="text-lg leading-relaxed text-gray-700 mb-4">Bisnis online adalah segala jenis aktivitas bisnis yang dilakukan secara digital melalui jaringan internet...</p>
-                `
-            },
-            {
-                id: 2,
-                title: "Pertemuan 2: Riset Pasar Digital",
-                description: "Teknik mencari produk yang viral dan dibutuhkan konsumen saat ini.",
-                content: `<h1 class="text-4xl font-black mb-6">Riset Pasar Digital</h1><p>Materi Riset Pasar Digital...</p>`
-            }
-        ];
+        const TOTAL_MEETINGS = 26;
 
         let currentUser = JSON.parse(localStorage.getItem('bod_user')) || null;
         let progress = JSON.parse(localStorage.getItem('bod_progress')) || { unlocked: 1 };
+        let allMeetings = []; // Database materi dari Sheets
+        let currentQuizData = [];
+        let quizAnswers = [];
+        let currentQuestionIdx = 0;
 
-        window.onload = () => {
+        window.onload = async () => {
             lucide.createIcons();
+            await fetchDataFromSheets();
             initApp();
         };
+
+        async function fetchDataFromSheets() {
+            try {
+                // Mencoba mengambil data materi asli dari Spreadsheet
+                // Jika SCRIPT_URL belum diset, gunakan dummy untuk sementara agar tidak error saat render awal
+                if(SCRIPT_URL.includes("YOUR_URL_HERE")) {
+                    console.warn("URL Apps Script belum diset. Menggunakan data fallback.");
+                    allMeetings = [
+                        { 
+                            id: 1, 
+                            title: "Pengenalan Bisnis Online", 
+                            description: "Dasar-dasar e-commerce", 
+                            content: "<h1>Pertemuan 1</h1><p>Selamat datang di mata pelajaran Bisnis Online.</p>",
+                            q1: "Apa itu Bisnis Online?", a1: "Bisnis di internet", b1: "Bisnis di pasar", c1: "Bisnis manual", d1: "Bisnis fisik", correct1: "A"
+                        }
+                        // Data ini akan digantikan oleh data dari Google Sheets jika URL valid
+                    ];
+                } else {
+                    const response = await fetch(SCRIPT_URL);
+                    allMeetings = await response.json();
+                }
+            } catch (error) {
+                console.error("Gagal mengambil data:", error);
+            } finally {
+                document.getElementById('global-loader').classList.add('opacity-0');
+                setTimeout(() => document.getElementById('global-loader').classList.add('hidden'), 500);
+            }
+        }
 
         function initApp() {
             if (currentUser) {
@@ -183,23 +210,9 @@
             document.getElementById('display-name').innerText = currentUser.name;
             document.getElementById('display-class').innerText = `Kelas: ${currentUser.class}`;
             
-            const percentage = Math.round(((progress.unlocked - 1) / 26) * 100);
+            const percentage = Math.round(((progress.unlocked - 1) / TOTAL_MEETINGS) * 100);
             document.getElementById('stat-progress').innerText = `${percentage}% Selesai`;
             renderLearningPath();
-        }
-
-        function showMaterial(id) {
-            if (id > progress.unlocked) return;
-            const meeting = meetingsData.find(m => m.id === id) || { 
-                title: "Modul " + id, 
-                content: `<h1 class="text-2xl font-bold">Modul ${id} Sedang Disiapkan</h1>` 
-            };
-            hideAll();
-            document.getElementById('material-content').innerHTML = meeting.content;
-            document.getElementById('material-page').classList.remove('hidden');
-            window.activeMeetingId = id;
-            window.scrollTo(0,0);
-            lucide.createIcons();
         }
 
         function hideAll() {
@@ -212,15 +225,15 @@
             const container = document.getElementById('learning-path');
             container.innerHTML = '';
 
-            for (let i = 1; i <= 26; i++) {
-                const meeting = meetingsData.find(m => m.id === i);
+            for (let i = 1; i <= TOTAL_MEETINGS; i++) {
+                const meeting = allMeetings.find(m => parseInt(m.id) === i);
                 const isLocked = i > progress.unlocked;
                 const isCompleted = i < progress.unlocked;
                 const isActive = i === progress.unlocked;
 
                 const card = document.createElement('div');
-                card.className = `group p-6 rounded-3xl border-2 transition-all duration-300 ${
-                    isLocked ? 'bg-gray-100 border-gray-200 grayscale' : isActive ? 'bg-white border-orange-500 shadow-xl scale-[1.02]' : 'bg-white border-gray-100 hover:border-orange-200 shadow-sm'
+                card.className = `group p-6 rounded-3xl border-2 transition-all duration-300 relative ${
+                    isLocked ? 'bg-gray-100 border-gray-200 grayscale opacity-70' : isActive ? 'bg-white border-orange-500 shadow-xl scale-[1.02]' : 'bg-white border-gray-100 hover:border-orange-200 shadow-sm'
                 }`;
                 
                 card.innerHTML = `
@@ -228,10 +241,15 @@
                         <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-bold ${isLocked ? 'bg-gray-200 text-gray-400' : 'bg-orange-100 text-orange-600'}">
                             ${i}
                         </div>
-                        ${isCompleted ? '<div class="text-green-500"><i data-lucide="check-circle" class="w-6 h-6"></i></div>' : isLocked ? '<i data-lucide="lock" class="w-5 h-5 text-gray-400"></i>' : ''}
+                        ${isCompleted ? '<div class="text-green-500 bg-green-50 p-2 rounded-full"><i data-lucide="check" class="w-4 h-4"></i></div>' : isLocked ? '<i data-lucide="lock" class="w-5 h-5 text-gray-400"></i>' : ''}
                     </div>
                     <h4 class="font-bold text-gray-800 mb-1">${meeting ? meeting.title : 'Modul ' + i}</h4>
-                    <p class="text-[10px] text-gray-400 uppercase font-bold tracking-widest">${isLocked ? 'Terkunci' : 'Tersedia'}</p>
+                    <p class="text-xs text-gray-500 line-clamp-2 mb-4">${meeting ? meeting.description : 'Materi belum diupload oleh pengajar.'}</p>
+                    <div class="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
+                        <span class="text-[10px] font-black uppercase tracking-widest ${isLocked ? 'text-gray-400' : 'text-orange-500'}">
+                            ${isLocked ? 'Terkunci' : isCompleted ? 'Selesai' : 'Siap Dipelajari'}
+                        </span>
+                    </div>
                 `;
 
                 if (!isLocked) {
@@ -243,6 +261,127 @@
             lucide.createIcons();
         }
 
+        function showMaterial(id) {
+            const meeting = allMeetings.find(m => parseInt(m.id) === id);
+            if (!meeting) return alert("Modul belum tersedia di database.");
+
+            hideAll();
+            document.getElementById('material-content').innerHTML = meeting.content;
+            document.getElementById('material-page').classList.remove('hidden');
+            window.activeMeetingId = id;
+            
+            // Reset Quiz UI
+            document.getElementById('quiz-init').classList.remove('hidden');
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-loading').classList.add('hidden');
+            
+            window.scrollTo(0,0);
+            lucide.createIcons();
+        }
+
+        function startQuiz() {
+            const meeting = allMeetings.find(m => parseInt(m.id) === window.activeMeetingId);
+            if(!meeting) return;
+
+            // Membangun data kuis dari kolom spreadsheet (q1-q5)
+            currentQuizData = [];
+            for(let i=1; i<=5; i++) {
+                if(meeting[`q${i}`]) {
+                    currentQuizData.push({
+                        q: meeting[`q${i}`],
+                        options: { A: meeting[`a${i}`], B: meeting[`b${i}`], C: meeting[`c${i}`], D: meeting[`d${i}`] },
+                        correct: meeting[`correct${i}`]
+                    });
+                }
+            }
+
+            if(currentQuizData.length === 0) {
+                alert("Kuis untuk pertemuan ini belum siap.");
+                return;
+            }
+
+            currentQuestionIdx = 0;
+            quizAnswers = [];
+            document.getElementById('quiz-init').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const question = currentQuizData[currentQuestionIdx];
+            document.getElementById('quiz-number').innerText = `Soal ${currentQuestionIdx + 1}/${currentQuizData.length}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQuestionIdx + 1) / currentQuizData.length) * 100}%`;
+            document.getElementById('quiz-question').innerText = question.q;
+            
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+            
+            ['A', 'B', 'C', 'D'].forEach(key => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl bg-gray-800 border border-gray-700 hover:border-orange-500 hover:bg-gray-750 transition-all flex items-center gap-4 group";
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-lg bg-gray-700 flex items-center justify-center font-bold text-orange-500 group-hover:bg-orange-500 group-hover:text-white transition-colors">${key}</span>
+                    <span class="flex-grow">${question.options[key]}</span>
+                `;
+                btn.onclick = () => handleAnswer(key);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(key) {
+            quizAnswers.push(key);
+            if(currentQuestionIdx < currentQuizData.length - 1) {
+                currentQuestionIdx++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        async function finishQuiz() {
+            let correctCount = 0;
+            quizAnswers.forEach((ans, idx) => {
+                if(ans === currentQuizData[idx].correct) correctCount++;
+            });
+
+            const finalScore = Math.round((correctCount / currentQuizData.length) * 100);
+            
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-loading').classList.remove('hidden');
+
+            const payload = {
+                name: currentUser.name,
+                class: currentUser.class,
+                meetingId: window.activeMeetingId,
+                score: finalScore
+            };
+
+            try {
+                if(!SCRIPT_URL.includes("YOUR_URL_HERE")) {
+                    await fetch(SCRIPT_URL, {
+                        method: "POST",
+                        mode: "no-cors",
+                        body: JSON.stringify(payload)
+                    });
+                }
+                
+                if (finalScore >= 75) {
+                    alert(`SKOR: ${finalScore}\n\nSelamat! Anda Lulus KKM. Materi berikutnya telah terbuka.`);
+                    if (window.activeMeetingId === progress.unlocked) {
+                        progress.unlocked += 1;
+                        localStorage.setItem('bod_progress', JSON.stringify(progress));
+                    }
+                } else {
+                    alert(`SKOR: ${finalScore}\n\nSkor Anda belum mencapai KKM 75. Silakan ulangi materi.`);
+                }
+            } catch (e) {
+                alert("Terjadi kesalahan koneksi. Progres tetap disimpan secara lokal.");
+            } finally {
+                showDashboard();
+            }
+        }
+
+        // Auth Listeners
         document.getElementById('login-form').onsubmit = (e) => {
             e.preventDefault();
             const name = document.getElementById('user-name').value;
@@ -253,62 +392,11 @@
         };
 
         document.getElementById('btn-logout').onclick = () => {
-            if(confirm('Log out dari SMKIT Yasiba Learning?')) {
+            if(confirm('Log out dari aplikasi?')) {
                 localStorage.removeItem('bod_user');
                 location.reload();
             }
         };
-
-        // INTEGRASI DATABASE GOOGLE SHEETS
-        async function runQuiz() {
-            const score = prompt("Masukkan nilai kuis Anda (75-100):", "100");
-            const numericScore = parseInt(score);
-
-            if (isNaN(numericScore)) return;
-
-            if (numericScore >= 75) {
-                // Tampilkan loading
-                document.getElementById('quiz-init').classList.add('hidden');
-                document.getElementById('quiz-loading').classList.remove('hidden');
-
-                const dataPayload = {
-                    name: currentUser.name,
-                    class: currentUser.class,
-                    meetingId: window.activeMeetingId,
-                    score: numericScore
-                };
-
-                try {
-                    // Hanya fetch jika SCRIPT_URL sudah diisi
-                    if(SCRIPT_URL.includes("YOUR_URL_HERE")) {
-                        console.log("Data siap dikirim, tapi SCRIPT_URL belum dikonfigurasi.");
-                    } else {
-                        await fetch(SCRIPT_URL, {
-                            method: "POST",
-                            mode: "no-cors",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify(dataPayload)
-                        });
-                    }
-
-                    alert(`Selamat! Anda Lulus dengan skor ${numericScore}. Data telah tersimpan di database.`);
-                    
-                    if (window.activeMeetingId === progress.unlocked) {
-                        progress.unlocked += 1;
-                        localStorage.setItem('bod_progress', JSON.stringify(progress));
-                    }
-                } catch (error) {
-                    console.error("Gagal menyimpan ke database:", error);
-                    alert("Berhasil lulus, namun gagal terhubung ke database. Silakan laporkan ke pengajar.");
-                } finally {
-                    document.getElementById('quiz-init').classList.remove('hidden');
-                    document.getElementById('quiz-loading').classList.add('hidden');
-                    showDashboard();
-                }
-            } else {
-                alert(`Skor ${numericScore} belum mencapai KKM 75. Silakan ulangi materi.`);
-            }
-        }
     </script>
 </body>
 </html>
