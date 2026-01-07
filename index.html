@@ -13,6 +13,25 @@
         .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
         .logo-shadow { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1)); }
         .prose img { border-radius: 1rem; margin: 2rem auto; }
+        /* Style tambahan untuk video responsif */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 */
+            height: 0;
+            overflow: hidden;
+            max-width: 100%;
+            background: #000;
+            border-radius: 1rem;
+            margin: 1.5rem 0;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
     </style>
 </head>
 <body class="bg-gray-50 min-h-screen flex flex-col text-gray-800">
@@ -152,7 +171,7 @@
 
         let currentUser = JSON.parse(localStorage.getItem('bod_user')) || null;
         let progress = JSON.parse(localStorage.getItem('bod_progress')) || { unlocked: 1 };
-        let allMeetings = []; // Database materi dari Sheets
+        let allMeetings = []; 
         let currentQuizData = [];
         let quizAnswers = [];
         let currentQuestionIdx = 0;
@@ -163,21 +182,38 @@
             initApp();
         };
 
+        // Fungsi baru untuk mengubah Link YouTube (termasuk Shorts) menjadi Embed Iframe secara otomatis
+        function parseYoutubeLinks(content) {
+            if (!content) return "";
+            
+            // Regex untuk mendeteksi link youtube biasa maupun shorts
+            const youtubeRegex = /(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/(watch\?v=|shorts\/)?([a-zA-Z0-9_-]{11})(\S+)?/g;
+            
+            return content.replace(youtubeRegex, (match, p1, p2, p3, p4, videoId) => {
+                return `
+                    <div class="video-container">
+                        <iframe 
+                            src="https://www.youtube.com/embed/${videoId}" 
+                            title="YouTube video player" 
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                            allowfullscreen>
+                        </iframe>
+                    </div>
+                `;
+            });
+        }
+
         async function fetchDataFromSheets() {
             try {
-                // Mencoba mengambil data materi asli dari Spreadsheet
-                // Jika SCRIPT_URL belum diset, gunakan dummy untuk sementara agar tidak error saat render awal
                 if(SCRIPT_URL.includes("YOUR_URL_HERE")) {
-                    console.warn("URL Apps Script belum diset. Menggunakan data fallback.");
                     allMeetings = [
                         { 
                             id: 1, 
                             title: "Pengenalan Bisnis Online", 
                             description: "Dasar-dasar e-commerce", 
-                            content: "<h1>Pertemuan 1</h1><p>Selamat datang di mata pelajaran Bisnis Online.</p>",
+                            content: "<h1>Pertemuan 1</h1><p>Contoh video Shorts:</p>https://youtube.com/shorts/dgx7pMgSYkA?si=6KsMw3xdgOSYe5AT",
                             q1: "Apa itu Bisnis Online?", a1: "Bisnis di internet", b1: "Bisnis di pasar", c1: "Bisnis manual", d1: "Bisnis fisik", correct1: "A"
                         }
-                        // Data ini akan digantikan oleh data dari Google Sheets jika URL valid
                     ];
                 } else {
                     const response = await fetch(SCRIPT_URL);
@@ -266,11 +302,13 @@
             if (!meeting) return alert("Modul belum tersedia di database.");
 
             hideAll();
-            document.getElementById('material-content').innerHTML = meeting.content;
+            // Menjalankan parseYoutubeLinks sebelum menampilkan konten
+            const parsedContent = parseYoutubeLinks(meeting.content);
+            document.getElementById('material-content').innerHTML = parsedContent;
+            
             document.getElementById('material-page').classList.remove('hidden');
             window.activeMeetingId = id;
             
-            // Reset Quiz UI
             document.getElementById('quiz-init').classList.remove('hidden');
             document.getElementById('quiz-active').classList.add('hidden');
             document.getElementById('quiz-loading').classList.add('hidden');
@@ -283,7 +321,6 @@
             const meeting = allMeetings.find(m => parseInt(m.id) === window.activeMeetingId);
             if(!meeting) return;
 
-            // Membangun data kuis dari kolom spreadsheet (q1-q5)
             currentQuizData = [];
             for(let i=1; i<=5; i++) {
                 if(meeting[`q${i}`]) {
@@ -381,7 +418,6 @@
             }
         }
 
-        // Auth Listeners
         document.getElementById('login-form').onsubmit = (e) => {
             e.preventDefault();
             const name = document.getElementById('user-name').value;
